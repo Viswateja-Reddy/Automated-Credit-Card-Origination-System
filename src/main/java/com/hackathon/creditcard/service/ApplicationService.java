@@ -22,14 +22,15 @@ public class ApplicationService {
     public ApplicationService(
             ApplicationRepository applicationRepository,
             EligibilityService eligibilityService,
-            CardIssuanceService cardIssuanceService) {
+            java.util.Optional<CardIssuanceService> cardIssuanceService) {
         this.applicationRepository = applicationRepository;
         this.eligibilityService = eligibilityService;
-        this.cardIssuanceService = cardIssuanceService;
+        this.cardIssuanceService = cardIssuanceService.orElse(null);
     }
 
     /**
-     * Validates duplicate approved applications, evaluates eligibility, persists the
+     * Validates duplicate approved applications, evaluates eligibility, persists
+     * the
      * application, and requests virtual card issuance when approved.
      */
     @Transactional
@@ -57,7 +58,8 @@ public class ApplicationService {
         Application savedApplication = applicationRepository.save(application);
 
         CardIssueResult cardDetails = null;
-        if (savedApplication.getStatus() == ApplicationStatus.APPROVED) {
+        if (savedApplication.getStatus() == ApplicationStatus.APPROVED
+                && cardIssuanceService != null) {
             cardDetails = cardIssuanceService.issueCard(savedApplication);
         }
 
